@@ -1,0 +1,33 @@
+{
+  "name": "aether-desktop",
+  "version": "0.1.6",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "tauri": "tauri",
+    "desktop": "tauri build --no-bundle",
+    "format": "prettier --write src"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2",
+    "react": "^19",
+    "react-dom": "^19",
+    "zustand": "^5",
+    "motion": "^12",
+    "lucide-react": "^1.96.0"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "vite": "^8",
+    "@vitejs/plugin-react": "^6",
+    "tailwindcss": "^4",
+    "@tailwindcss/vite": "^4",
+    "typescript": "^6",
+    "prettier": "^3"
+  }
+}
