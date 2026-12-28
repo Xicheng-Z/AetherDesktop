@@ -1,6 +1,6 @@
-# Aether Desktop 0.1.6
+# Aether Desktop 0.1.9
 
-[下载 v0.1.6 便携版](https://github.com/Xicheng-Z/AetherDesktop/releases/download/v0.1.6/Aether-Desktop-0.1.6-windows-x64-portable.zip) · [单文件 EXE](https://github.com/Xicheng-Z/AetherDesktop/releases/download/v0.1.6/aether-desktop.exe) · [更新记录和校验值](https://github.com/Xicheng-Z/AetherDesktop/releases/latest)
+[下载 v0.1.9 便携版](https://github.com/Xicheng-Z/AetherDesktop/releases/download/v0.1.9/Aether-Desktop-0.1.9-windows-x64-portable.zip) · [单文件 EXE](https://github.com/Xicheng-Z/AetherDesktop/releases/download/v0.1.9/aether-desktop.exe) · [更新记录和校验值](https://github.com/Xicheng-Z/AetherDesktop/releases/latest)
 
 **Windows 11 x64 · 中文 · MIT**　台前调度、悬浮 Dock、本地启动器和可恢复的工作空间。
 
@@ -8,7 +8,19 @@
 
 ![浅色界面与返回桌面按钮](docs/v013/light.png)
 
-## 0.1.6 自动跟随 Wallpaper Engine
+## 0.1.9 全盘搜索和索引复用
+
+按 Alt + Space 打开启动器，直接输入文件名、中文、全拼、拼音首字母或扩展名。点「文件」或按 Ctrl + F 可以只看文件与文件夹。输入 `高等数学`、`gdsx`、`*.pdf` 或 `课程 报告`，可以按名称或目录和名称组合查找。悬停显示完整路径。
+
+- 默认扫描具有盘符的全部本地固定盘。桌面、文档、下载、图片、音乐、视频和额外目录优先。点「搜索范围」查看盘符、已收录数量及用时。关闭「扫描所有本地固定盘」可仅查常用目录及手动添加的本地目录，最多另加 16 个。关闭「搜索文件与文件夹」会停止扫描、释放索引并清除本机的这份缓存。
+- Enter 打开常用文档、图片、音视频、压缩包或文件夹。Ctrl + Enter 或行尾文件夹按钮在资源管理器中定位。程序、脚本、快捷方式和未列入打开清单的文件只定位，不直接执行。
+- 第一次使用需要完成一次建库。已完成的目录可立即搜索，等「性能与模块 → 文件搜索」显示缓存大小后即可复用。再次启动先读取已保存索引，再根据 NTFS 变更日志补查受影响目录。程序运行时继续按目录合并变更。没有可用日志时后台核对目录时间，缓存损坏、磁盘身份或搜索范围改变、手动刷新时重建。
+- 普通版和便携版分别使用当前用户本机的 %LOCALAPPDATA%\AetherDesktop\files-*.idx。缓存包含明文文件名、路径、文件名的拼音匹配信息及目录元数据，不保存文档内容，不上传，不随便携包或配置导出携带。请不要共享缓存。在「性能与模块」中关闭「搜索文件与文件夹」可清除当前缓存。
+- 不再限制 20 万项。按当前账户权限扫描，跳过回收站、卷管理目录、重解析点（含目录链接和部分云占位符）、Office 临时锁文件和自身数据目录，不自动扫描网络或可移动盘。全部结果最多显示 40 条，文件筛选最多显示 64 条。若变更通知溢出，设置页会提示手动刷新。
+
+![文件搜索示例](docs/v017/file-search.png)
+
+## 自动跟随 Wallpaper Engine
 
 已选择同一个场景或网页时，直接播放即可。若两边的项目不同，在「台前调度 → 更换背景」点「使用 Wallpaper 当前壁纸」，核对可信项目并确认播放。该入口在识别到唯一可播放的当前项目时出现。
 
@@ -93,7 +105,7 @@
 
 指针沿 Dock 滑动时，图标按距离放大、上浮，点击区域固定。点击单窗应用可激活或最小化，多窗应用列出标题。右键固定或取消固定，拖动排序，滚轮横移。“Dock”设置支持固定未启动的程序，调整位置、尺寸、透明度和隐藏方式。
 
-启动器支持应用、固定程序、工作空间和系统设置，支持中文、全拼、首字母、英文和全角输入。试试 `jsq` 或 `(24+6)*3`。方向键选择，Enter 执行或复制算式结果，Esc 收起。开始菜单变化会触发更新，其他入口可在“性能与模块”手动刷新。
+启动器支持文件、文件夹、应用、固定程序、工作空间和系统设置，支持中文、全拼、首字母、英文和全角输入。试试 `jsq` 或 `(24+6)*3`。方向键选择，Enter 执行或复制算式结果，Esc 收起。开始菜单变化会触发更新，其他入口可在“性能与模块”手动刷新。
 
 ## 设置与数据
 

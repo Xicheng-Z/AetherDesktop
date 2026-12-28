@@ -1,4 +1,4 @@
-Aether Desktop 0.1.6 · 第三方软件声明
+Aether Desktop 0.1.9 · 第三方软件声明
 Third-party notices and licenses
 
 本文件按构建时的 Cargo 与 npm 锁文件及本地软件包生成。清单列出软件包、版本、许可表达式、对应原文编号及版本来源。

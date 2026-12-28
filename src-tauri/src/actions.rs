@@ -12,11 +12,11 @@ pub struct Action {
     pub sub: String,
     pub path: String,
     #[serde(skip)]
-    tokens: Vec<String>,
+    pub(crate) tokens: Vec<String>,
     #[serde(skip)]
     pub target: String,
 }
-fn norm(s: &str) -> String {
+pub fn norm(s: &str) -> String {
     s.chars()
         .map(|c| match c {
             '！'..='～' => char::from_u32(c as u32 - 0xfee0).unwrap_or(c),
@@ -27,7 +27,7 @@ fn norm(s: &str) -> String {
         .flat_map(char::to_lowercase)
         .collect()
 }
-fn tokens(s: &str) -> Vec<String> {
+pub fn tokens(s: &str) -> Vec<String> {
     let clean = norm(s);
     let (mut full, mut short) = (String::new(), String::new());
     for c in clean.chars() {
@@ -240,6 +240,35 @@ pub fn search(
         result.insert(0, Action::new("calc", &v, "计算结果 · 回车复制", &v, ""));
     }
     result
+}
+pub fn combine(actions: Vec<Action>, files: Vec<(i32, Action)>, query: &str) -> Vec<Action> {
+    if files.is_empty() {
+        return actions;
+    }
+    let q = norm(query);
+    // Preserve the existing history-aware order among app and workspace hits.
+    let mut merged = Vec::with_capacity(40);
+    let mut files = files.into_iter().peekable();
+    for a in actions {
+        let rank = if a.kind == "calc" {
+            i32::MAX
+        } else {
+            a.tokens
+                .iter()
+                .filter_map(|k| score(k, &q))
+                .max()
+                .unwrap_or_default()
+        };
+        while merged.len() < 40 && files.peek().is_some_and(|(s, _)| *s > rank) {
+            merged.push(files.next().unwrap().1);
+        }
+        if merged.len() == 40 {
+            break;
+        }
+        merged.push(a);
+    }
+    merged.extend(files.take(40 - merged.len()).map(|(_, a)| a));
+    merged
 }
 struct Parser<'a> {
     s: &'a [u8],

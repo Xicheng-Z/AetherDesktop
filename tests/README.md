@@ -1,6 +1,6 @@
 # Windows 11 x64 复现说明
 
-**请只用以下脚本测试 0.1.6，直接运行普通版或便携版会自动管理桌面上的现有窗口。** 测试脚本启用 --probe-only、AETHER_PROBE_ONLY 和 probe-only.flag，三者任意一个都只会缩小 Aether 可以操作的范围。隔离模式仅接受本次目录内已知名称并带有 .trace 和 .guard 的样例程序，枚举、操作和启动时都检查。
+**请只用以下脚本测试 0.1.9，直接运行普通版或便携版会自动管理桌面上的现有窗口。** 测试脚本启用 --probe-only、AETHER_PROBE_ONLY 和 probe-only.flag，三者任意一个都只会缩小 Aether 可以操作的范围。隔离模式仅接受本次目录内已知名称并带有 .trace 和 .guard 的样例程序，枚举、操作和启动时都检查。
 
 所有交互测试在可控的 Windows 会话中进行，保持桌面空闲并先正常退出其他 Aether 实例。不要在录入密码、聊天、游戏或其他前台工作时跑快捷键基准。脚本只接受新的测试目录。隔离模式仍可能显示全屏的 Aether 背景和覆盖任务栏。测试程序、诊断日志和浏览器调试参数都不随便携包分发。运行前请停止手动操作测试副本，以免改变焦点或提前退出。
 
@@ -27,6 +27,18 @@ $exe = (Resolve-Path (Join-Path $target 'release\aether-desktop.exe')).Path
 $probe = Join-Path $run 'LayoutProbe.exe'
 & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe "/out:$probe" tests\LayoutProbe.cs
 ```
+
+## 0.1.9 本机索引缓存
+
+在新的隔离目录用 file-cache 替代 files 运行，验证关闭时发生的新增、删除、改名，二次启动时的缓存读取、运行中变更与禁用清理。隔离测试的索引只写入测试副本 data。cache_bench.py 接受 release 模式的 Rust 测试程序、全新结果目录和排除目录，显式启用本机固定盘文件名索引。仅在允许该范围时执行。程序在私有临时目录中创建索引，使用两个独立进程验证后清理，日志仅记录汇总。
+
+## 0.1.8 全盘测速
+
+隔离用例 files 只读写本次副本内的 SearchFixtures，即使界面全盘开关打开也不会扩展范围。性能测试单独运行，在新的空路径设置 AETHER_BENCH_ROOT，执行 py tests/file_bench.py 创建 1000 个目录和 40000 个模拟文件，再运行 cargo test --manifest-path src-tauri/Cargo.toml --locked --release scan_bench -- --ignored --nocapture。fixed_drive_bench 为另行授权的本地只读全盘计数测试，使用 AETHER_COUNT_DRIVES=1 及 AETHER_QA_EXCLUDE 指定排除的目录，输出不含文件名。测试机的项数应超过 20 万。
+
+## 0.1.7 文件搜索
+
+运行 `node tests/release.mjs $exe $probe (Join-Path $run 'files') files`。测试仅访问副本的 data/SearchFixtures，创建同名文件和多级目录，核验中文、拼音、缩写、扩展名、后台变更、过期结果、设置开关与刷新。隔离模式禁止启动真实文件关联应用。Rust 测试 check_default_folders 仅统计本机已知文件夹数量与可用数，不列出文件。
 
 ## 0.1.6 自动跟随
 
@@ -102,7 +114,7 @@ $env:AETHER_PROBE_EXE = $probe
 py tests/perf_release.py $exe (Join-Path $run 'perf') 32 90
 py tests/summarize.py (Join-Path $run 'perf') ([Environment]::ProcessorCount)
 ./scripts/pack.ps1 -Executable $exe -Destination $run
-$zip = Join-Path $run 'Aether-Desktop-0.1.6-windows-x64-portable.zip'
+$zip = Join-Path $run 'Aether-Desktop-0.1.9-windows-x64-portable.zip'
 py tests/artifacts.py $exe $zip (Join-Path $run 'package')
 ```
 

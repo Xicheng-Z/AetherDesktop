@@ -2,6 +2,9 @@
 mod actions;
 mod desktop;
 mod events;
+mod file_changes;
+mod file_watch;
+mod files;
 mod flight;
 mod glass;
 mod icon_cache;
@@ -38,6 +41,7 @@ use store::Store;
 use tauri::{AppHandle, Emitter, Manager, State};
 type Res<T> = Result<T, String>;
 struct Engine {
+    files: files::Index,
     media: Mutex<media::Media>,
     store: Mutex<Store>,
     stage: Mutex<stage::Session>,
@@ -101,6 +105,7 @@ fn pause(a: &AppHandle, value: bool) {
     }
     if value {
         st.cancel.fetch_add(1, AcqRel);
+        files::start(a, true);
     }
     st.quiet.store(false, Release);
     st.peek.store(false, Release);
@@ -184,6 +189,7 @@ fn notify(a: &AppHandle) {
     events::refresh();
 }
 fn index(a: &AppHandle) {
+    files::start(a, false);
     let state = a.state::<Engine>();
     if state.indexing.swap(true, AcqRel) {
         state.index_again.store(true, Release);
@@ -330,11 +336,13 @@ fn save(app: &AppHandle, edit: impl FnOnce(&mut Profile) -> Res<()>) -> Res<()> 
     let st = app.state::<Engine>();
     let settings;
     let bindings;
+    let launcher_changed;
     {
         let mut db = st.store.lock().unwrap();
         let mut p = db.profile.clone();
         edit(&mut p)?;
         settings = p.settings != db.profile.settings;
+        launcher_changed = p.settings.launcher != db.profile.settings.launcher;
         bindings = p.spaces.iter().map(|v| (&v.id, v.binding(), &v.name)).ne(db
             .profile
             .spaces
@@ -344,6 +352,9 @@ fn save(app: &AppHandle, edit: impl FnOnce(&mut Profile) -> Res<()>) -> Res<()> 
             st.cancel.fetch_add(1, AcqRel);
         }
         db.save(p)?;
+    }
+    if launcher_changed {
+        files::start(app, true);
     }
     if bindings || settings {
         events::rebind();
@@ -547,21 +558,40 @@ async fn dock_action(
     Ok(())
 }
 #[tauri::command]
-fn search(app: AppHandle, query: String) -> Vec<actions::Action> {
-    let begin = Instant::now();
-    let st = app.state::<Engine>();
-    let db = st.store.lock().unwrap();
-    let out = actions::search(
-        &st.actions.read().unwrap(),
-        &db.profile.spaces,
-        &db.profile.pins,
-        &db.history,
-        &query,
-        db.profile.settings.workspace,
-    );
-    drop(db);
-    metric(&app, "search_ms", begin.elapsed().as_secs_f64() * 1000.);
-    out
+async fn search(app: AppHandle, query: String, files_only: Option<bool>) -> Vec<actions::Action> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let begin = Instant::now();
+        let st = app.state::<Engine>();
+        let only = files_only.unwrap_or(false);
+        let out = {
+            let db = st.store.lock().unwrap();
+            if st.paused.load(Acquire) || !db.profile.settings.launcher {
+                return vec![];
+            }
+            if only {
+                vec![]
+            } else {
+                actions::search(
+                    &st.actions.read().unwrap(),
+                    &db.profile.spaces,
+                    &db.profile.pins,
+                    &db.history,
+                    &query,
+                    db.profile.settings.workspace,
+                )
+            }
+        };
+        let hits = files::find(&app, &query);
+        let result = if only {
+            hits.into_iter().map(|(_, a)| a).collect()
+        } else {
+            actions::combine(out, hits, &query)
+        };
+        metric(&app, "search_ms", begin.elapsed().as_secs_f64() * 1000.);
+        result
+    })
+    .await
+    .unwrap_or_default()
 }
 async fn launch_local(target: String) -> Res<()> {
     tauri::async_runtime::spawn_blocking(move || shell::in_sta(|| native::launch(&target)))
@@ -880,6 +910,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     }
     let hardware = db.profile.settings.hardware;
     let engine = Engine {
+        files: Default::default(),
         media: Mutex::new(media),
         hardware,
         cancel: Default::default(),
@@ -938,6 +969,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             control,
             pin,
             dock_action,
+            files::file_status,
+            files::file_scope,
+            files::open_item,
             search,
             execute,
             space_save,

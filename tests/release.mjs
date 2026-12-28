@@ -343,6 +343,7 @@ async function start(args = ['--settings'], hardware = false) {
   if (
     [
       'gpu',
+      'files',
       'dock',
       'demo',
       'auto-flight',
@@ -1323,6 +1324,17 @@ async function compactSuite() {
   log('PASS width checks and Ctrl+S while a numeric field is focused')
 }
 async function run() {
+  if (suite === 'files' || suite === 'file-cache') {
+    const fixture = join(root, 'data', 'SearchFixtures')
+    for (const sub of ['课程', '归档']) {
+      mkdirSync(join(fixture, sub), { recursive: true })
+      writeFileSync(join(fixture, sub, '高等数学期末报告.pdf'), 'QA-test-contents')
+    }
+    writeFileSync(join(fixture, '课程', '高等数学课堂笔记.docx'), 'QA-test-contents')
+    writeFileSync(join(fixture, '待办事项.txt'), 'QA-test-contents')
+    writeFileSync(join(fixture, 'Hello World.txt'), 'QA-test-contents')
+    writeFileSync(join(fixture, 'script.cmd'), '')
+  }
   if (suite === 'auto-quality' || suite === 'auto-sync') {
     const dir = process.env.AETHER_TEST_WPE
     assert(dir)
@@ -1547,6 +1559,53 @@ async function run() {
     assert.equal(inspect('released').metrics.engine_closed, 1)
     log('PASS full-size client and crop, blocked thumbnail, named window released')
     return
+  }
+  if (suite === 'file-cache') {
+    const call = (cmd, p = {}) =>
+      ui.dom('window.__TAURI_INTERNALS__.invoke(' + JSON.stringify(cmd) + ',' + JSON.stringify(p) + ')')
+    const status = () => call('file_status')
+    const search = (query) => call('search', { query, filesOnly: true })
+    const cache = join(root, 'data', 'file-names-v1.idx')
+    const initial = await until(async () => {
+      const s = await status()
+      return !s.scanning && s.cache_bytes > 0 && s
+    }, 'initial disk index')
+    assert(!initial.reused && initial.count === 8 && existsSync(cache))
+    log('PASS initial disk index', initial.count, initial.cache_bytes)
+    await finish()
+    const { renameSync, unlinkSync } = await import('node:fs')
+    const sub = join(root, 'data', 'SearchFixtures', '课程')
+    renameSync(join(sub, '高等数学期末报告.pdf'), join(sub, '离线改名.pdf'))
+    unlinkSync(join(sub, '高等数学课堂笔记.docx'))
+    writeFileSync(join(sub, '新建测试.txt'), 'isolated')
+    await start()
+    await ui.wait('.center')
+    const second = await until(async () => {
+      const s = await status()
+      return !s.scanning && s.reused && s
+    }, 'index reuse')
+    assert.equal(second.count, 8)
+    assert.equal((await search('高等数学')).length, 1)
+    assert.equal((await search('离线改名')).length, 1)
+    assert.equal((await search('新建测试')).length, 1)
+    log(
+      'PASS reuse with offline rename, delete and addition',
+      JSON.stringify({ fallback: second.fallback, repaired: second.repaired }),
+    )
+    await ui.click('[data-section=performance]')
+    await ui.wait('.scan-cache')
+    await ui.dom("document.querySelector('.scan-cache').scrollIntoView({block:'center'})")
+    await ui.shot('saved-index')
+    writeFileSync(join(sub, '在线更新.txt'), 'isolated')
+    await until(async () => (await search('在线更新')).length === 1, 'live update after restore')
+    await ui.click('[aria-label=搜索文件与文件夹]')
+    await until(async () => !existsSync(cache) && (await status()).options.disabled, 'cache cleared')
+    log('PASS live update and disable clears saved index')
+    return
+  }
+  if (suite === 'files') {
+    const { testFiles } = await import('./files.mjs')
+    return testFiles({ ui, root, inspect, until, log, delay })
   }
   if (suite === 'auto-strip') {
     const state = inspect('no-apps')

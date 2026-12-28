@@ -507,6 +507,17 @@ pub fn place(
         SetWindowPlacement(h, &wp).map_err(|e| format!("位置设置失败 · {e}"))
     }
 }
+pub fn open_folder(path: &Path) -> std::result::Result<(), String> {
+    if isolated() || !crate::wall_library::local(path).is_some_and(|m| m.is_dir()) {
+        return Err("目录不可用".into());
+    }
+    let name = HSTRING::from(path.as_os_str());
+    let handle = unsafe { ShellExecuteW(None, w!("open"), &name, None, None, SW_SHOWNORMAL) };
+    if handle.0 as isize <= 32 {
+        return Err("无法打开目录".into());
+    }
+    Ok(())
+}
 pub fn launch(path: &str) -> std::result::Result<(), String> {
     if isolated() && !probe_path(path) {
         return Err("隔离测试只允许打开同目录测试程序".into());

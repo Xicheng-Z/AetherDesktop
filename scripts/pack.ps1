@@ -12,8 +12,8 @@ if (!$Executable) {
 }
 $exe = Get-Item -LiteralPath $Executable
 $version = $exe.VersionInfo.ProductVersion
-if ($exe.VersionInfo.ProductName -ne 'Aether Desktop' -or $version -ne '0.1.6') {
-    throw 'Expected Aether Desktop 0.1.6'
+if ($exe.VersionInfo.ProductName -ne 'Aether Desktop' -or $version -ne '0.1.9') {
+    throw 'Expected Aether Desktop 0.1.9'
 }
 $folder = [IO.Directory]::CreateDirectory($Destination).FullName
 $name = "Aether-Desktop-$version-windows-x64-portable"

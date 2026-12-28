@@ -1,3 +1,4 @@
+import { FileSearchSettings } from './FileSearch'
 import { ProgramPicker } from './ProgramPicker'
 import { useState, useEffect } from 'react'
 import { KeyRecorder } from './KeyRecorder'
@@ -72,11 +73,13 @@ export function Center() {
   const data = useUI((s) => s.data),
     s = data.profile.settings
   const [tab, tabTo] = useState<Section>(
-    path === 'wallpaper'
-      ? 'stage'
-      : page === 'spaces' || page === 'restore'
-        ? 'spaces'
-        : (nav.find((v) => v[0] === path)?.[0] ?? 'look'),
+    path === 'files'
+      ? 'performance'
+      : path === 'wallpaper'
+        ? 'stage'
+        : page === 'spaces' || page === 'restore'
+          ? 'spaces'
+          : (nav.find((v) => v[0] === path)?.[0] ?? 'look'),
   )
   const [resolving, resolve] = useState(page === 'restore')
   const [exit, setExit] = useState(false)
@@ -85,6 +88,10 @@ export function Center() {
     resolve(false)
     tabTo(value)
   }
+  useEffect(() => {
+    if (path === 'files' && tab === 'performance')
+      document.getElementById('file-search-title')?.scrollIntoView({ block: 'start' })
+  }, [path, tab])
   const paused = data.paused
   return (
     <div className="center">
@@ -534,7 +541,7 @@ function Performance() {
     s = data.profile.settings
   const modules = [
     ['dock', '悬浮 Dock', '显示固定与运行中的应用。'],
-    ['launcher', '超级启动器', '搜索本地应用、系统设置和工作空间。'],
+    ['launcher', '超级启动器', '搜索本地应用、文件、文件夹、系统设置和工作空间。'],
     ['workspace', '工作空间', '记录与恢复布局。关闭此模块也会停用台前调度。'],
   ] as const
   return (
@@ -580,7 +587,8 @@ function Performance() {
           </Row>
         ))}
       </div>
-      <h3>本地搜索</h3>
+      <FileSearchSettings />
+      <h3>应用索引</h3>
       <div className="rows">
         <Row
           label={data.indexing ? '正在建立索引…' : '已索引 ' + data.indexed + ' 个入口'}
@@ -715,7 +723,7 @@ function About() {
         <img src="/aether.svg" width="74" />
         <div>
           <h1>Aether Desktop</h1>
-          <p>0.1.6　·　Windows 11 x64　·　MIT</p>
+          <p>0.1.9　·　Windows 11 x64　·　MIT</p>
         </div>
       </div>
       <div className="rows">

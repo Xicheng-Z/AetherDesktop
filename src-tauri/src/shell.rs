@@ -95,6 +95,25 @@ fn packages(out: &mut Vec<App>) -> windows::core::Result<()> {
     }
     Ok(())
 }
+pub fn personal_folders() -> Vec<PathBuf> {
+    in_sta(|| {
+        [
+            FOLDERID_Desktop,
+            FOLDERID_Documents,
+            FOLDERID_Downloads,
+            FOLDERID_Pictures,
+            FOLDERID_Music,
+            FOLDERID_Videos,
+        ]
+        .iter()
+        .filter_map(|g| unsafe {
+            SHGetKnownFolderPath(g, KF_FLAG_DONT_VERIFY, None)
+                .ok()
+                .map(|v| PathBuf::from(take(v)))
+        })
+        .collect()
+    })
+}
 pub fn installed() -> Vec<App> {
     in_sta(|| {
         let mut apps = Vec::new();
@@ -241,9 +260,11 @@ pub enum Selection {
     Export,
     Executable,
     Media,
+    Folder,
 }
 pub fn dialog(owner: HWND, kind: Selection) -> windows::core::Result<Option<PathBuf>> {
     let export = matches!(kind, Selection::Export);
+    let folder = matches!(kind, Selection::Folder);
     let media = matches!(kind, Selection::Media);
     let program = matches!(kind, Selection::Executable);
     in_sta(|| unsafe {
@@ -267,20 +288,28 @@ pub fn dialog(owner: HWND, kind: Selection) -> windows::core::Result<Option<Path
         } else {
             (w!("Aether 配置"), w!("*.json"), w!("json"))
         };
-        dialog.SetFileTypes(&[Common::COMDLG_FILTERSPEC {
-            pszName: name,
-            pszSpec: pattern,
-        }])?;
-        if media {
-            dialog.SetTitle(w!("选择 Aether 桌面背景 · 本地文件"))?;
+        if folder {
+            dialog.SetTitle(w!("添加文件搜索目录"))?;
         } else {
-            dialog.SetDefaultExtension(ext)?;
-        }
-        if program {
-            dialog.SetTitle(w!("添加程序 · 仅保存路径，不会立即运行"))?;
+            dialog.SetFileTypes(&[Common::COMDLG_FILTERSPEC {
+                pszName: name,
+                pszSpec: pattern,
+            }])?;
+            if media {
+                dialog.SetTitle(w!("选择 Aether 桌面背景 · 本地文件"))?;
+            } else {
+                dialog.SetDefaultExtension(ext)?;
+            }
+            if program {
+                dialog.SetTitle(w!("添加程序 · 仅保存路径，不会立即运行"))?;
+            }
         }
         dialog.SetOptions(
-            FOS_FORCEFILESYSTEM
+            (if folder {
+                FOS_PICKFOLDERS
+            } else {
+                FILEOPENDIALOGOPTIONS(0)
+            }) | FOS_FORCEFILESYSTEM
                 | FOS_PATHMUSTEXIST
                 | FOS_NOCHANGEDIR
                 | FOS_DONTADDTORECENT

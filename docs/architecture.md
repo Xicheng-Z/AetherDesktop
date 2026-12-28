@@ -1,4 +1,4 @@
-# Aether Desktop 0.1.6 架构
+# Aether Desktop 0.1.9 架构
 
 Windows 11 x64，Tauri 2、Rust、React、TypeScript、Zustand、Tailwind CSS 和 SQLite。单实例互斥量位于当前登录会话。清单声明 `asInvoker`、`uiAccess=false` 和 `PerMonitorV2`。程序使用独立窗口、托盘与热键，通过独立背景覆盖所选屏幕的原生任务栏，不改动任务栏或 Explorer 设置，不注册 AppBar 或注入其他进程。
 
@@ -60,3 +60,10 @@ Windows 11 x64，Tauri 2、Rust、React、TypeScript、Zustand、Tailwind CSS �
 通过命令行启用窗口隔离，请使用 `--probe-only`。`AETHER_PROBE_ONLY` 或同级 `probe-only.flag` 也可独立启用限制。测试进程须位于同一目录，文件名在允许清单内，并有对应的 `.trace` 和 `.guard` 标记。窗口枚举、操作前核验和启动目标均有限制，隔离模式下空桌面也可能显示独立背景。`portable.flag` 仅选择数据目录。`--diagnostics` 仅启用本地记录。二者不能替代操作隔离。
 
 隔离模式默认不访问实际引擎项目。仅在隔离进程额外设置 `AETHER_ENGINE_TEST=builtin-scene` 时，允许在设置中主动点选并确认引擎自带的 `shimmering_particles` 场景。此例外不开放其他项目、创意工坊或网页，也不会自动开始播放。
+
+
+## 文件索引的内存与磁盘分工
+
+首次建库并行扫描，逐目录提交。缓存包含版本、范围、用户和机器标识、卷序列号、起始日志位置、目录文件 ID、时间戳、打包名称和完整性校验。写入先使用临时文件，再以同目录重命名提交。常驻表只保留定位目录记录所需的偏移量、哈希及已更新记录标记。查询按需映射只读文件，查询结束释放映射。运行中的目录变化放在增量表中，达到阈值时合并。
+
+启动时验证缓存，检查 [NTFS 日志状态](https://learn.microsoft.com/windows/win32/api/winioctl/ni-winioctl-fsctl_query_usn_journal)，使用普通权限变更记录内的父目录标识匹配需补查的位置。检查点早于扫描，允许重复核对而不跳过扫描过程中出现的变动。变更日志不可用或区间失效时，后台比较缓存中的目录 ID 与时间戳。缓存校验失败、磁盘身份或搜索范围变化时重新建库。打开或定位文件前重新检查路径、类型和索引记录版本。

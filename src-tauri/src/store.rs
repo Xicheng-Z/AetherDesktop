@@ -144,6 +144,18 @@ impl Store {
             recovery,
         })
     }
+    pub fn file_options(&self) -> Res<crate::files::Options> {
+        Ok(read(&self.db, "fileOptions")?
+            .and_then(|s| serde_json::from_str(&s).ok())
+            .unwrap_or_default())
+    }
+    pub fn save_file_options(&self, options: &crate::files::Options) -> Res<()> {
+        write(
+            &self.db,
+            "fileOptions",
+            &serde_json::to_string(options).map_err(err)?,
+        )
+    }
     pub fn load_media(&self) -> Res<Option<crate::media::Choice>> {
         Ok(read(&self.db, "wallpaper")?.and_then(|s| serde_json::from_str(&s).ok()))
     }

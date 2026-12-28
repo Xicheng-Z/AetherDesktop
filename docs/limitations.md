@@ -1,4 +1,4 @@
-# Aether Desktop 0.1.6 使用边界
+# Aether Desktop 0.1.9 使用边界
 
 Windows 11 x64，依赖系统 WebView2。程序以普通权限运行，发行文件未签名。升级前请保存正在编辑的内容，并妥善保管导出的个人配置。
 
